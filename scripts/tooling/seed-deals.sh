@@ -168,11 +168,12 @@ ensure_usdfc() {
   local addr="$1"
   local bal
   # cast may print "0 [0]" or "1e21" suffixes — keep the leading integer token.
-  bal="$(cast call "$USDC_TOKEN" "balanceOf(address)(uint256)" "$addr" --rpc-url "$RPC_URL" \
+  # Retry tipset/fork races (same class as wait_msg / make-deal cli_json_retry).
+  bal="$(cast_retry call "$USDC_TOKEN" "balanceOf(address)(uint256)" "$addr" --rpc-url "$RPC_URL" \
     | tr -d '\r\n' | awk '{print $1; exit}')"
   if [[ -z "$bal" || "$bal" == "0" || "$bal" =~ ^0+$ ]]; then
     log "funding ${addr} with USDFC ${USDFC_FUND_WEI}"
-    cast send "$USDC_TOKEN" "transfer(address,uint256)" "$addr" "$USDFC_FUND_WEI" \
+    cast_retry send "$USDC_TOKEN" "transfer(address,uint256)" "$addr" "$USDFC_FUND_WEI" \
       --private-key "$ADMIN_PRIVATE_KEY" --rpc-url "$RPC_URL" >/dev/null
   else
     log "USDFC balance ok for ${addr}"

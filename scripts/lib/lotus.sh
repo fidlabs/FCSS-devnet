@@ -35,3 +35,31 @@ wait_msg() {
 wait_msg_required() {
   wait_msg "$@" || die "required message did not land: $1"
 }
+
+# Run cast with retries for transient Lotus FEVM tipset/fork errors
+# ("refusing explicit call due to state fork at epoch").
+# Stdout is the cast output on success; retry progress goes to stderr.
+cast_retry() {
+  local attempts="${CAST_RETRY_ATTEMPTS:-40}"
+  local sleep_s="${CAST_RETRY_SLEEP:-3}"
+  local i out rc
+  for i in $(seq 1 "$attempts"); do
+    set +e
+    out="$(cast "$@" 2>&1)"
+    rc=$?
+    set -e
+    if [[ $rc -eq 0 ]]; then
+      printf '%s\n' "$out"
+      return 0
+    fi
+    if printf '%s\n' "$out" | grep -qiE 'state fork|refusing explicit call|BadFunctionCallOutput|Could not transact'; then
+      log "transient FEVM tipset/fork on cast (${i}/${attempts}); retrying" >&2
+      sleep "$sleep_s"
+      continue
+    fi
+    printf '%s\n' "$out" >&2
+    return "$rc"
+  done
+  [[ -n "${out:-}" ]] && printf '%s\n' "$out" >&2
+  die "cast failed after ${attempts} tipset/fork retries: $*"
+}
