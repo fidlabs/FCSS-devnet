@@ -13,6 +13,7 @@ Unified diffs applied by [`scripts/curio/init.sh`](../../scripts/curio/init.sh) 
 | `0007-blst-without-supraseal-tree.patch` | BLST install: `mkdir -p` + clone under dockerignored `extern/supraseal` (no make prerequisite on that path) |
 | `0008-golang-1.26.10-pin.patch` | **TEMPORARY** — pin Docker builders to `golang:1.26.10-trixie`. Go 1.26.11 CVE-2026-97038 rejects LTO/`.llvmbc` in `libfilcrypto.a`; CVE-2026-97039 rejects local `.pc` paths in `#cgo pkg-config`. **Remove when upstream filecoin-ffi/curio works on Go 1.26.11+.** |
 | `0009-devnet-up-stop-before-wipe.patch` | `devnet/up`: `compose down` before `rm -rf ./docker/data` so bind mounts (yugabyte) release files; avoids macOS `Directory not empty` |
+| `0010-dockerfile-libatomic1.patch` | Install `libatomic1` in `curio-all-in-one` so Node 24 (synapse-sdk bootstrap in piece-server) can load `libatomic.so.1` |
 
 **Dropped:** `git describe` soft-fail — landed upstream as `CURIO_BUILD_COMMIT ?= … \|\| echo unknown` in `00-vars.mk`.
 
